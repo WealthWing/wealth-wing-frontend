@@ -24,3 +24,4 @@ export * from './kpi-card';
 export * from './key-value';
 export * from './expand';
 export * from './markdown';
+export * from './table';

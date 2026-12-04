@@ -4,6 +4,7 @@ import { AiChatPage } from 'router/ai/ai-chat-page';
 import { Layout } from 'router/layout';
 import { PageNotFound } from 'router/not-found';
 import { SandboxPage } from 'router/sandbox/sandbox-page';
+import { TransactionsPage } from 'router/transactions/transactions-page';
 
 export const router = createBrowserRouter([
 	{
@@ -33,6 +34,10 @@ export const router = createBrowserRouter([
 			{
 				path: 'accounts',
 				element: <AccountPage />
+			},
+			{
+				path: 'transactions',
+				element: <TransactionsPage />
 			},
 			{
 				path: '*',

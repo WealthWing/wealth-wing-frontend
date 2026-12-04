@@ -1,17 +1,18 @@
 import { flexRender, useReactTable } from '@tanstack/react-table';
 import { createColumnHelper, getCoreRowModel } from '@tanstack/table-core';
-import { Badge, BadgeVariant } from '@wealth-wing/tayo';
-import { formatUtcDateTime } from '@wealth-wing/utils';
-import { getInstitutionIcon, Institution } from 'components/icons/institutions';
-import { Section } from 'components/section';
 import {
+	Badge,
+	BadgeVariant,
 	Table,
 	TableBody,
 	TableHeaderRow,
 	TableHeaderRowCell,
 	TableRow,
 	TableRowCell
-} from 'components/table/table';
+} from '@wealth-wing/tayo';
+import { formatUtcDateTime } from '@wealth-wing/utils';
+import { getInstitutionIcon, Institution } from 'components/icons/institutions';
+import { Section } from 'components/section';
 import { NoData } from 'components/table/table-get-more';
 import { TableSkeletonLoader } from 'components/table/table-skeleton-loader';
 import { ImportFileListItem, ImportJobStatus } from 'data/api-definitions';

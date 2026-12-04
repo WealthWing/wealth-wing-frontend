@@ -81,6 +81,13 @@ export const Layout = () => {
 											to="/accounts"
 										/>
 									</li>
+									<li>
+										<SidebarLink
+											iconName="list"
+											label="Transactions"
+											to="/transactions"
+										/>
+									</li>
 								</ul>
 								<SidebarButton
 									iconName="log-out"

@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { transactionsRequest } from 'router/transactions/transactions-query';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('router/auth/auth-helpers', () => ({
@@ -12,7 +13,7 @@ const response = {
 	total_count: 3
 };
 
-const fetchMock = vi.fn(async (_request: Request) => Response.json(response));
+const fetchMock = vi.fn<[Request], Promise<Response>>(async () => Response.json(response));
 let transactionsApi: typeof import('./transactions').transactionsApi;
 
 beforeAll(async () => {
@@ -79,5 +80,29 @@ describe('getAllTransactions', () => {
 		expect(result.data).toEqual(response);
 		const request = fetchMock.mock.calls[0][0];
 		expect(new URL(request.url).search).toBe('');
+	});
+
+	it('combines ledger search and account filters before requesting a page', async () => {
+		const store = configureStore({
+			reducer: { [transactionsApi.reducerPath]: transactionsApi.reducer },
+			middleware: (getDefaultMiddleware) =>
+				getDefaultMiddleware().concat(transactionsApi.middleware)
+		});
+		const accountId = '11111111-2222-4333-8444-555555555555';
+		const result = await store.dispatch(
+			transactionsApi.endpoints.getAllTransactions.initiate(
+				transactionsRequest({ search: 'Coffee & tea', accountId }, 2)
+			)
+		);
+
+		expect(result.data).toEqual(response);
+		expect(fetchMock).toHaveBeenCalledOnce();
+		const { searchParams } = new URL(fetchMock.mock.calls[0][0].url);
+		expect(searchParams.get('search')).toBe('Coffee & tea');
+		expect(searchParams.getAll('account_ids')).toEqual([accountId]);
+		expect(searchParams.get('page')).toBe('2');
+		expect(searchParams.get('page_size')).toBe('25');
+		expect(searchParams.get('sort_by')).toBe('date');
+		expect(searchParams.get('sort_order')).toBe('desc');
 	});
 });
