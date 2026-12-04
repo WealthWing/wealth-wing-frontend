@@ -1,6 +1,6 @@
 [build]
-	command = "yarn build:prod"
-	publish = "build"
+	command = "yarn lani build:prod"
+	publish = "packages/lani/build"
 
 [build.environment]
 	NODE_VERSION = "20"

@@ -27,5 +27,11 @@ export type TransactionSummaryResponse = Components['TransactionSummaryResponse'
 export type TransactionSummaryRequest = NonNullable<
 	paths['/transaction/summary']['get']['parameters']['query']
 >;
+export type TransactionsAllResponse = Components['TransactionsAllResponse'];
+export type TransactionsAllRequest = Components['TransactionsAllRequest'] &
+	Omit<
+		paths['/transaction/all']['get']['parameters']['query'],
+		'transaction_filters' | 'filter_by_inputs'
+	>;
 export type WingAgentResponse = AIComponents['WingAgentResponse'];
 export type WingAgentRequest = AIComponents['WingAgentRequest'];
