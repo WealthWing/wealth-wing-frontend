@@ -31,6 +31,12 @@ export type TransactionSummaryRequest = NonNullable<
 	paths['/transaction/summary']['get']['parameters']['query']
 >;
 export type TransactionsAllResponse = Components['TransactionsAllResponse'];
+export type TransactionResponse = Components['TransactionResponse'];
+export type TransactionsByNameRequest = Omit<
+	paths['/transaction/by-name']['get']['parameters']['query'],
+	'filter_by_inputs'
+>;
+export type TransactionsByNameResponse = Components['TransactionsByNameResponse'];
 export type TransactionsAllRequest = Components['TransactionsAllRequest'] &
 	Omit<
 		paths['/transaction/all']['get']['parameters']['query'],

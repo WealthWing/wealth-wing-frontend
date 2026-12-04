@@ -33,6 +33,12 @@ export const modal = {
 		right: 0;
 		width: ${slideModalWidth};
 	`,
+	sheetRoot: css`
+		align-items: flex-end;
+		height: 100dvh;
+		inset-inline: 0;
+		width: auto;
+	`,
 	modal: css`
 		background-color: ${theme.color.cardBackground100};
 		border-radius: ${theme.border.default};
@@ -41,9 +47,16 @@ export const modal = {
 		display: flex;
 		flex-direction: column;
 	`,
+	title: css`
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	`,
 	body: css`
 		flex-grow: 1;
+		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: 0 ${theme.space.s16} ${theme.space.s16} ${theme.space.s16};
 	`,
 	footer: css`
@@ -74,6 +87,15 @@ export const modalVariants: Record<ModalVariant, SerializedStyles> = {
 	floatingsmall: css`
 		height: 20rem;
 		width: 40rem;
+	`,
+	sheet: css`
+		border: ${theme.border.default};
+		border-bottom: 0;
+		border-radius: ${theme.borderRadius.radiusDefault} ${theme.borderRadius.radiusDefault} 0 0;
+		max-height: calc(100dvh - ${theme.space.s16});
+		min-height: min(28rem, calc(100dvh - ${theme.space.s16}));
+		padding-bottom: env(safe-area-inset-bottom);
+		width: min(100vw, 68rem);
 	`,
 	slideleft: css`
 		border-radius: 0;

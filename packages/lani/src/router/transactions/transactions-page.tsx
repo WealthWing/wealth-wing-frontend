@@ -11,6 +11,7 @@ import {
 	useGetTransactionLedgerSummaryQuery
 } from 'redux/transactions';
 import { TransactionDateFilter } from 'router/transactions/transaction-date-filter';
+import { TransactionPreview } from 'router/transactions/transaction-preview';
 import {
 	allAccounts,
 	allCategories,
@@ -20,6 +21,7 @@ import {
 import { ledger } from 'router/transactions/transactions-page.styles';
 import type { TransactionCriteria } from 'router/transactions/transactions-query';
 import {
+	isTransactionPermissionError,
 	readTransactionCriteria,
 	readTransactionsPage,
 	transactionIdPattern,
@@ -29,6 +31,7 @@ import {
 } from 'router/transactions/transactions-query';
 import { TransactionsSummary } from 'router/transactions/transactions-summary';
 import { TransactionsTable } from 'router/transactions/transactions-table';
+import { useTransactionPreview } from 'router/transactions/use-transaction-preview';
 
 const countFormat = new Intl.NumberFormat('en-US');
 
@@ -50,12 +53,6 @@ const buildAccountLabels = (accounts: AccountResponse[]) => {
 		})
 	);
 };
-
-const isPermissionError = (error: unknown) =>
-	!!error &&
-	typeof error === 'object' &&
-	'status' in error &&
-	(error.status === 401 || error.status === 403);
 
 export const TransactionsPage = () => {
 	const [params, setParams] = useSearchParams();
@@ -84,7 +81,8 @@ export const TransactionsPage = () => {
 		skip: accountUnavailable
 	});
 	const { currentData, isFetching, isError, error } = transactions;
-	const permissionError = isPermissionError(error);
+	const preview = useTransactionPreview(currentData?.transactions);
+	const permissionError = isTransactionPermissionError(error);
 	const outOfRange = Boolean(currentData && page > 1 && page > currentData.total_pages);
 	const canViewRows =
 		!accountUnavailable && !categoryUnavailable && !permissionError && !outOfRange;
@@ -95,9 +93,12 @@ export const TransactionsPage = () => {
 
 	useEffect(() => {
 		if (rawPage !== null && rawPage !== String(page)) {
-			setParams(canonicalSearch, { replace: true });
+			const next = new URLSearchParams(params);
+			if (page === 1) next.delete('page');
+			else next.set('page', String(page));
+			setParams(next, { replace: true });
 		}
-	}, [canonicalSearch, page, rawPage, setParams]);
+	}, [page, params, rawPage, setParams]);
 
 	const apply = (change: Partial<TransactionCriteria>) => {
 		const next = { ...criteria, ...change };
@@ -178,7 +179,7 @@ export const TransactionsPage = () => {
 				summary={accountUnavailable ? undefined : summary.currentData}
 				isFetching={summary.isFetching}
 				isError={!accountUnavailable && summary.isError}
-				isPermissionError={isPermissionError(summary.error)}
+				isPermissionError={isTransactionPermissionError(summary.error)}
 				isUnavailable={accountUnavailable}
 				onRetry={summary.refetch}
 			/>
@@ -333,6 +334,8 @@ export const TransactionsPage = () => {
 						criteria={criteria}
 						page={page}
 						onPageNavigate={handlePageNavigation}
+						onSelect={preview.open}
+						selectedId={preview.transaction?.uuid}
 						onSort={() => {
 							resultsRef.current?.focus({ preventScroll: true });
 							apply({ sort: sort === 'desc' ? 'asc' : 'desc' });
@@ -340,6 +343,18 @@ export const TransactionsPage = () => {
 					/>
 				)}
 			</section>
+			<TransactionPreview
+				isOpen={preview.isOpen}
+				showAll={preview.showAll && Boolean(preview.transaction?.title.trim())}
+				transaction={preview.transaction}
+				detailError={preview.detail.error}
+				onRetryDetail={preview.detail.refetch}
+				accountLabels={accountLabels}
+				onSelect={preview.open}
+				onOpenHistory={preview.openHistory}
+				onShowOverview={preview.showOverview}
+				onClose={preview.close}
+			/>
 		</div>
 	);
 };

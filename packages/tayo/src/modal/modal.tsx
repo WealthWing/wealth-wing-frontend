@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import FocusLock from 'react-focus-lock';
@@ -27,6 +27,7 @@ const transitionDurations: Record<ModalVariant, number> = {
 	floatingmedium: 0.3,
 	floatinglarge: 0.3,
 	fullscreen: 0.8,
+	sheet: 0.24,
 	slideleft: 0.8
 };
 
@@ -38,6 +39,11 @@ const transitions: Record<ModalVariant, ModalTransition> = {
 		animate: { opacity: 1, transform: 'translateY(0%)' },
 		exit: { transform: 'translateY(100%)' },
 		initial: { opacity: 0, transform: 'translateY(100%)' }
+	},
+	sheet: {
+		animate: { y: 0 },
+		exit: { y: '100%' },
+		initial: { y: '100%' }
 	},
 	slideleft: {
 		animate: { transform: 'translateX(0%)' },
@@ -104,6 +110,9 @@ export const Modal = ({
 	children,
 	hasOverlay = true
 }: ModalProps) => {
+	const reducedMotion = useReducedMotion();
+	const isSheet = variant === 'sheet';
+	const withoutSlide = isSheet && reducedMotion;
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		event.stopPropagation();
 		if (event.key === 'Escape' && canClose) {
@@ -128,13 +137,14 @@ export const Modal = ({
 							css={[
 								modal.root,
 								hasOverlay && modal.modalWithOverlay,
-								!hasOverlay && modal.modalNoOverlay
+								!hasOverlay && modal.modalNoOverlay,
+								isSheet && modal.sheetRoot
 							]}
 							transition={{
-								ease: 'easeInOut',
-								duration: transitionDurations[variant]
+								ease: isSheet ? 'easeOut' : 'easeInOut',
+								duration: withoutSlide ? 0 : transitionDurations[variant]
 							}}
-							{...transitions[variant]}
+							{...(withoutSlide ? overlayTransition : transitions[variant])}
 							onClick={allowOverlayClose ? handleCloseModal : undefined}
 						>
 							<FocusLock returnFocus>
@@ -176,7 +186,7 @@ export const ModalHeader = ({ title }: ModalHeaderProps) => {
 		<Box padding="s16">
 			<Flex direction="row" justifyContent="space-between">
 				{title && (
-					<header style={{ flex: 1 }}>
+					<header css={modal.title}>
 						<Heading font="h3" tag="h2">
 							{title}
 						</Heading>

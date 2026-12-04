@@ -7,4 +7,5 @@ export type ModalVariant =
 	| 'floatingmedium'
 	| 'floatingsmall'
 	| 'fullscreen'
+	| 'sheet'
 	| 'slideleft';

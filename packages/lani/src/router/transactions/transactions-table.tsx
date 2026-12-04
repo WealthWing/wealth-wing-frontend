@@ -17,73 +17,42 @@ import {
 	TableRowCell,
 	Text
 } from '@wealth-wing/tayo';
-import { formatUSD } from '@wealth-wing/utils';
-import type { TransactionsAllResponse } from 'data/api-definitions';
+import type { TransactionResponse, TransactionsAllResponse } from 'data/api-definitions';
 import type { MouseEventHandler } from 'react';
-import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import {
+	transactionAccountName,
+	TransactionAmount,
+	transactionDate
+} from 'router/transactions/transaction-display';
 import { ledger } from 'router/transactions/transactions-page.styles';
 import type { TransactionCriteria } from 'router/transactions/transactions-query';
 import { TRANSACTIONS_PAGE_SIZE, transactionsSearch } from 'router/transactions/transactions-query';
 
-type Transaction = TransactionsAllResponse['transactions'][number];
-const columnHelper = createColumnHelper<Transaction>();
+const columnHelper = createColumnHelper<TransactionResponse>();
 const countFormat = new Intl.NumberFormat('en-US');
 
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-	year: 'numeric',
-	month: 'short',
-	day: 'numeric',
-	timeZone: 'UTC'
-});
-
-const unknownCurrencyFormat = new Intl.NumberFormat('en-US', {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-	signDisplay: 'exceptZero'
-});
-
-const transactionDate = (value: Transaction['date']) => {
-	// Imported statement dates are stored as calendar dates at midnight UTC.
-	const date = value ? new Date(value.slice(0, 10)) : null;
-	return date && Number.isFinite(date.valueOf()) ? dateFormat.format(date) : 'Date unavailable';
-};
-
-const TransactionAmount = ({ amount, currency }: Pick<Transaction, 'amount' | 'currency'>) => {
-	const code = currency?.trim().toUpperCase();
-	if (code === 'USD')
-		return (
-			<>
-				{amount > 0 ? '+' : ''}
-				{formatUSD(amount)}
-			</>
-		);
-	if (code && /^[A-Z]{3}$/.test(code)) {
-		return new Intl.NumberFormat('en-US', {
-			style: 'currency',
-			currency: code,
-			currencyDisplay: 'code',
-			maximumFractionDigits: 2,
-			signDisplay: 'exceptZero'
-		}).format(amount / 100);
-	}
-
-	return (
-		<>
-			{unknownCurrencyFormat.format(amount / 100)}
-			<div css={ledger.currencyFallback}>Currency unavailable</div>
-		</>
-	);
-};
-
-const transactionColumns = (accountLabels: ReadonlyMap<string, string>) => [
+const transactionColumns = (
+	accountLabels: ReadonlyMap<string, string>,
+	onSelect: (transaction: TransactionResponse) => void
+) => [
 	columnHelper.accessor('title', {
 		header: 'Transaction',
 		cell: ({ getValue, row }) => (
 			<>
-				<Text tag="span" font="md" fontWeight="semibold">
-					{getValue()}
-				</Text>
+				<Button
+					type="button"
+					variant="tertiary"
+					format="text"
+					size="small"
+					rightIcon="chevron-right"
+					aria-haspopup="dialog"
+					css={ledger.transactionTrigger}
+					onClick={() => onSelect(row.original)}
+				>
+					<span>{getValue() || 'Untitled transaction'}</span>
+					<ScreenReaderOnly>, {row.getValue<string>('date')}</ScreenReaderOnly>
+				</Button>
 				<div css={ledger.compactMetadata}>
 					<Text font="sm" color="textSecondary">
 						{row.getValue<string>('date')}
@@ -113,12 +82,10 @@ const transactionColumns = (accountLabels: ReadonlyMap<string, string>) => [
 			</Badge>
 		)
 	}),
-	columnHelper.accessor(
-		(transaction) =>
-			accountLabels.get(transaction.account_id ?? '') ??
-			(transaction.account_name || 'Account unavailable'),
-		{ id: 'account', header: 'Account' }
-	),
+	columnHelper.accessor((transaction) => transactionAccountName(transaction, accountLabels), {
+		id: 'account',
+		header: 'Account'
+	}),
 	columnHelper.accessor('amount', {
 		header: 'Amount',
 		cell: ({ getValue, row }) => (
@@ -134,6 +101,8 @@ type TransactionsTableProps = {
 	page: number;
 	onPageNavigate: MouseEventHandler<HTMLAnchorElement>;
 	onSort: () => void;
+	onSelect: (transaction: TransactionResponse) => void;
+	selectedId?: string;
 };
 
 export const TransactionsTable = ({
@@ -142,9 +111,11 @@ export const TransactionsTable = ({
 	criteria,
 	page,
 	onPageNavigate,
-	onSort
+	onSort,
+	onSelect,
+	selectedId
 }: TransactionsTableProps) => {
-	const columns = useMemo(() => transactionColumns(accountLabels), [accountLabels]);
+	const columns = transactionColumns(accountLabels, onSelect);
 	const table = useReactTable({
 		data: result.transactions,
 		columns,
@@ -226,6 +197,7 @@ export const TransactionsTable = ({
 											align={isAmount ? 'end' : undefined}
 											css={[
 												isTitle && ledger.transaction,
+												row.id === selectedId && ledger.selectedCell,
 												isAmount && ledger.amount,
 												isAmount &&
 													row.original.amount > 0 &&

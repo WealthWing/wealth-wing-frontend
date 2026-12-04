@@ -79,7 +79,16 @@ const meta = {
 
 					<Modal {...ctx.args} onClose={onClose}>
 						<ModalHeader title="Modal Title" />
-						<ModalContent onClose={onClose} />
+						{ctx.args.variant === 'sheet' ? (
+							<ModalBody>
+								<Text tag="p">
+									A bottom sheet keeps its heading and Close button visible while
+									long content scrolls.
+								</Text>
+							</ModalBody>
+						) : (
+							<ModalContent onClose={onClose} />
+						)}
 					</Modal>
 				</div>
 			);
@@ -97,4 +106,8 @@ export const ModalStory: StoryObj<typeof meta> = {
 		onClose: () => {},
 		variant: 'floatingsmall'
 	}
+};
+
+export const BottomSheet: StoryObj<typeof meta> = {
+	args: { ...ModalStory.args, variant: 'sheet' }
 };

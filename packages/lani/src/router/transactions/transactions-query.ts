@@ -15,6 +15,13 @@ export type TransactionCriteria = TransactionDateRange & {
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 export const transactionIdPattern = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+export const isTransactionPermissionError = (error: unknown) =>
+	Boolean(
+		error &&
+			typeof error === 'object' &&
+			'status' in error &&
+			(error.status === 401 || error.status === 403)
+	);
 const displayDate = new Intl.DateTimeFormat('en-US', {
 	month: 'short',
 	day: 'numeric',

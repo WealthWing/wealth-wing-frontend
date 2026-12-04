@@ -236,6 +236,26 @@ export const ledger = {
 		overflowWrap: 'anywhere',
 		[mq.tabletLarge]: { width: '28%' }
 	}),
+	transactionTrigger: css({
+		color: theme.color.textPrimary,
+		font: theme.font.md,
+		fontWeight: theme.fontWeight.semibold,
+		gap: theme.space.s4,
+		justifyContent: 'flex-start',
+		maxWidth: '100%',
+		minHeight: theme.space.s32,
+		padding: 0,
+		textAlign: 'start',
+		whiteSpace: 'normal',
+		'& svg': { color: theme.color.indigo40, flexShrink: 0 },
+		'&:hover:not([aria-disabled="true"])': {
+			backgroundColor: 'transparent',
+			color: theme.color.primary40
+		},
+		'&:focus-visible': { outline: focusOutline, outlineOffset: 2 },
+		[mq.laptop]: { minHeight: theme.space.s28 }
+	}),
+	selectedCell: css({ backgroundColor: theme.color.cardBackground80 }),
 	categoryBadge: css({
 		whiteSpace: 'normal',
 		overflowWrap: 'anywhere'
@@ -252,6 +272,7 @@ export const ledger = {
 	positiveAmount: css({ color: theme.color.green60 }),
 	currencyFallback: css({
 		color: theme.color.textSecondary,
+		display: 'block',
 		font: theme.font.sm,
 		marginTop: theme.space.s4,
 		whiteSpace: 'normal'
