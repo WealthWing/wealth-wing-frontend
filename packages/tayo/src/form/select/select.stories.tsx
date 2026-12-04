@@ -60,3 +60,8 @@ export const SingleSelect: StoryObj<typeof meta> = {
 
 	render: (args) => <StoryComponentSingle {...(args as SelectProps<FormValues>)} />
 };
+
+export const Outline: StoryObj<typeof meta> = {
+	...SingleSelect,
+	args: { ...SingleSelect.args, variant: 'outline' }
+};

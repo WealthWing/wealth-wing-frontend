@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import FocusLock from 'react-focus-lock';
-import * as uuid from 'uuid';
 
 import { Box, Flex } from '../containers';
 import { Heading } from '../heading';
@@ -87,6 +86,7 @@ export const ModalOverlay = () => {
 };
 
 type ModalProps = ModalProviderProps & {
+	'aria-label'?: string;
 	canClose?: boolean;
 	children?: React.ReactNode;
 	variant: ModalVariant;
@@ -95,6 +95,7 @@ type ModalProps = ModalProviderProps & {
 };
 
 export const Modal = ({
+	'aria-label': label = 'modal-dialog-window',
 	isOpen,
 	onClose,
 	variant,
@@ -103,10 +104,6 @@ export const Modal = ({
 	children,
 	hasOverlay = true
 }: ModalProps) => {
-	const modalID: string = React.useMemo(() => uuid.v4(), []);
-	const modalHeaderID = `${modalID}-header`;
-	const modalBodyID = `${modalID}-body`;
-
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
 		event.stopPropagation();
 		if (event.key === 'Escape' && canClose) {
@@ -139,12 +136,13 @@ export const Modal = ({
 							}}
 							{...transitions[variant]}
 							onClick={allowOverlayClose ? handleCloseModal : undefined}
-							aria-modal="true"
-							aria-labelledby={modalHeaderID}
-							aria-describedby={modalBodyID}
 						>
 							<FocusLock returnFocus>
-								<div role="dialog" aria-label="modal-dialog-window">
+								<div
+									role="dialog"
+									aria-label={label}
+									aria-modal={hasOverlay || undefined}
+								>
 									<section
 										css={[
 											modal.modal,

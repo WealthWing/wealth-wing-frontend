@@ -1,9 +1,11 @@
 import { apiBase } from 'data/api-base';
 import type {
-	TransactionSummaryRequest,
-	TransactionSummaryResponse,
+	TransactionLedgerSummaryRequest,
+	TransactionLedgerSummaryResponse,
 	TransactionsAllRequest,
-	TransactionsAllResponse
+	TransactionsAllResponse,
+	TransactionSummaryRequest,
+	TransactionSummaryResponse
 } from 'data/api-definitions';
 
 export const transactionsApi = apiBase.injectEndpoints({
@@ -29,6 +31,12 @@ export const transactionsApi = apiBase.injectEndpoints({
 				};
 			}
 		}),
+		getTransactionLedgerSummary: builder.query<
+			TransactionLedgerSummaryResponse,
+			TransactionLedgerSummaryRequest
+		>({
+			query: (params) => ({ url: '/transaction/ledger-summary', method: 'GET', params })
+		}),
 		getTransactionSummary: builder.query<TransactionSummaryResponse, TransactionSummaryRequest>(
 			{
 				query: (params) => ({
@@ -44,6 +52,7 @@ export const transactionsApi = apiBase.injectEndpoints({
 export const {
 	useGetAllTransactionsQuery,
 	useLazyGetAllTransactionsQuery,
+	useGetTransactionLedgerSummaryQuery,
 	useGetTransactionSummaryQuery,
 	useLazyGetTransactionSummaryQuery
 } = transactionsApi;

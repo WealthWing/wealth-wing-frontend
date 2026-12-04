@@ -24,3 +24,7 @@ export const WithInputError: Story = {
 		children: <Input placeholder="Placeholder Text" />
 	}
 };
+
+export const OutlineInput: Story = {
+	args: { ...WithInput.args, variant: 'outline' }
+};

@@ -91,6 +91,7 @@ export default meta;
 
 export const ModalStory: StoryObj<typeof meta> = {
 	args: {
+		'aria-label': 'Modal Title',
 		isOpen: false,
 		children: '',
 		onClose: () => {},

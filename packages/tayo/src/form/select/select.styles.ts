@@ -9,15 +9,19 @@ export const option = css`
 	color: ${theme.color.textSecondary};
 `;
 
-export const selectStyles = (menuWidth?: number): StylesConfig => ({
+export const selectStyles = (
+	menuWidth?: number,
+	variant: 'filled' | 'outline' = 'filled'
+): StylesConfig => ({
 	container: (baseStyles) => ({
 		...baseStyles,
 		width: '100% !important'
 	}),
 	control: (baseStyles) => ({
 		...baseStyles,
-		backgroundColor: theme.color.cardBackground80,
-		font: theme.font.sm,
+		backgroundColor: variant === 'outline' ? 'transparent' : theme.color.cardBackground80,
+		font: variant === 'outline' ? theme.font.lg : theme.font.sm,
+		...(variant === 'outline' && { minHeight: theme.space.s40 }),
 		width: '100%',
 		gap: theme.space.s8,
 		padding: `${theme.space.s2} ${theme.space.s16}`,
@@ -33,9 +37,9 @@ export const selectStyles = (menuWidth?: number): StylesConfig => ({
 		backgroundColor: theme.color.cardBackground90,
 		boxShadow: theme.shadow.default200,
 		marginTop: theme.space.s4,
-		left: `calc(-1 * ${theme.space.s8})`,
-		minWidth: `${menuWidth}px`,
-		width: 'unset'
+		left: variant === 'outline' ? 0 : `calc(-1 * ${theme.space.s8})`,
+		minWidth: variant === 'outline' ? 0 : `${menuWidth}px`,
+		width: variant === 'outline' ? '100%' : 'unset'
 	}),
 	menuPortal: (baseStyles) => ({
 		...baseStyles,
@@ -50,11 +54,12 @@ export const selectStyles = (menuWidth?: number): StylesConfig => ({
 	indicatorsContainer: (baseStyles) => ({
 		...baseStyles,
 		gap: theme.space.s4,
-		color: theme.color.black60,
+		color: variant === 'outline' ? theme.color.textSecondary : theme.color.black60,
 		cursor: 'pointer'
 	}),
 	indicatorSeparator: (baseStyles) => ({
 		...baseStyles,
+		display: variant === 'outline' ? 'none' : baseStyles.display,
 		backgroundColor: theme.color.textPrimary,
 		margin: `${theme.space.s8} 0`
 	}),

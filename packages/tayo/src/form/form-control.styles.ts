@@ -28,6 +28,10 @@ export const formControl = {
 			cursor: not-allowed;
 		}
 	`,
+	outline: css`
+		background-color: transparent;
+		border: 1px solid ${theme.color.cardBackground60};
+	`,
 	restingDefault: css`
 		box-shadow: none;
 	`,

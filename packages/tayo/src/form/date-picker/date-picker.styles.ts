@@ -1,5 +1,6 @@
 import { css } from '@emotion/react';
 
+import { screenReaderOnly } from '../../accessibility/screen-reader-only.styles';
 import { theme } from '../../theme';
 
 export const formTheme = {
@@ -104,6 +105,10 @@ export const datePicker = css`
 		position: relative;
 		box-shadow: ${boxShadow};
 		line-height: initial;
+	}
+
+	.react-datepicker__sr-only {
+		${screenReaderOnly}
 	}
 
 	.react-datepicker--time-only {
@@ -472,6 +477,7 @@ export const datePicker = css`
 	.react-datepicker__day-names {
 		white-space: nowrap;
 		margin-bottom: -8px;
+		text-align: center;
 	}
 
 	.react-datepicker__week {
@@ -499,6 +505,10 @@ export const datePicker = css`
 	.react-datepicker__day-name,
 	.react-datepicker__time-name {
 		color: ${colorMuted};
+	}
+
+	.react-datepicker__day-name {
+		font-size: ${theme.fontSize.md};
 	}
 
 	.react-datepicker__day,

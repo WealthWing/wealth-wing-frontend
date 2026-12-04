@@ -16,6 +16,7 @@ export type FormControlProps = Pick<FormControlProviderProps, 'id' | 'isDisabled
 	hideLabel?: boolean;
 	isSelect?: boolean;
 	iconLeft?: IconName;
+	variant?: 'filled' | 'outline';
 };
 
 export const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
@@ -29,7 +30,8 @@ export const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
 			hideLabel,
 			isSelect = false,
 			required,
-			iconLeft
+			iconLeft,
+			variant = 'filled'
 		}: FormControlProps,
 		ref
 	) => {
@@ -61,6 +63,7 @@ export const FormControl = React.forwardRef<HTMLDivElement, FormControlProps>(
 					<div
 						css={[
 							formControl.root,
+							variant === 'outline' && formControl.outline,
 							!isSelect && css({ padding: `${theme.space.s10}` }),
 							isFocusedError && formControl.focusedError,
 							focused && formControl.focused,

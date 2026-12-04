@@ -1,5 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { transactionsRequest } from 'router/transactions/transactions-query';
+import {
+	readTransactionCriteria,
+	readTransactionsPage,
+	transactionsRequest,
+	transactionsSearch,
+	transactionSummaryRequest
+} from 'router/transactions/transactions-query';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('router/auth/auth-helpers', () => ({
@@ -89,10 +95,19 @@ describe('getAllTransactions', () => {
 				getDefaultMiddleware().concat(transactionsApi.middleware)
 		});
 		const accountId = '11111111-2222-4333-8444-555555555555';
+		const categoryId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+		const criteria = readTransactionCriteria(
+			new URLSearchParams({
+				q: 'Coffee & tea',
+				account: accountId,
+				category: categoryId,
+				from: '2026-11-01',
+				to: '2026-11-30',
+				sort: 'asc'
+			})
+		);
 		const result = await store.dispatch(
-			transactionsApi.endpoints.getAllTransactions.initiate(
-				transactionsRequest({ search: 'Coffee & tea', accountId }, 2)
-			)
+			transactionsApi.endpoints.getAllTransactions.initiate(transactionsRequest(criteria, 2))
 		);
 
 		expect(result.data).toEqual(response);
@@ -100,9 +115,67 @@ describe('getAllTransactions', () => {
 		const { searchParams } = new URL(fetchMock.mock.calls[0][0].url);
 		expect(searchParams.get('search')).toBe('Coffee & tea');
 		expect(searchParams.getAll('account_ids')).toEqual([accountId]);
+		expect(searchParams.getAll('category_ids')).toEqual([categoryId]);
+		expect(searchParams.get('from_date')).toBe('2026-11-01T00:00:00Z');
+		expect(searchParams.get('to_date')).toBe('2026-11-30T23:59:59.999999Z');
 		expect(searchParams.get('page')).toBe('2');
 		expect(searchParams.get('page_size')).toBe('25');
 		expect(searchParams.get('sort_by')).toBe('date');
-		expect(searchParams.get('sort_order')).toBe('desc');
+		expect(searchParams.get('sort_order')).toBe('asc');
+		const shareable = new URLSearchParams(transactionsSearch(criteria, 2));
+		expect(readTransactionCriteria(shareable)).toEqual(criteria);
+		expect(readTransactionsPage(shareable.get('page'))).toBe(2);
+	});
+});
+
+it('defaults invalid or absent date ranges to the last six months', () => {
+	const today = new Date(2026, 11, 3);
+	for (const search of [
+		'',
+		'from=2026-11-01',
+		'from=2026-11-31&to=2026-12-12',
+		'from=2026-12-03&to=2026-12-01'
+	]) {
+		const criteria = readTransactionCriteria(new URLSearchParams(search), today);
+		expect(criteria).toMatchObject({ from: '2026-06-03', to: '2026-12-03', sort: 'desc' });
+	}
+});
+
+it('clamps the six-month default to the last day of a shorter month', () => {
+	const criteria = readTransactionCriteria(new URLSearchParams(), new Date(2024, 7, 31));
+	expect(criteria).toMatchObject({ from: '2024-02-29', to: '2024-08-31' });
+	expect(transactionsRequest(criteria, 1)).toMatchObject({
+		from_date: '2024-02-29T00:00:00Z',
+		to_date: '2024-08-31T23:59:59.999999Z'
+	});
+	expect(transactionSummaryRequest(criteria)).toMatchObject({
+		from_date: '2024-02-29',
+		to_date: '2024-08-31'
+	});
+});
+
+it('requests KPI totals using the date and account scope', async () => {
+	const store = configureStore({
+		reducer: { [transactionsApi.reducerPath]: transactionsApi.reducer },
+		middleware: (getDefaultMiddleware) =>
+			getDefaultMiddleware().concat(transactionsApi.middleware)
+	});
+	const criteria = readTransactionCriteria(
+		new URLSearchParams(
+			'from=2026-11-01&to=2026-11-30&account=11111111-2222-4333-8444-555555555555&q=Coffee&category=category&sort=asc'
+		)
+	);
+	await store.dispatch(
+		transactionsApi.endpoints.getTransactionLedgerSummary.initiate(
+			transactionSummaryRequest(criteria)
+		)
+	);
+	expect(fetchMock).toHaveBeenCalledOnce();
+	const url = new URL(fetchMock.mock.calls[0][0].url);
+	expect(url.pathname).toBe('/transaction/ledger-summary');
+	expect(Object.fromEntries(url.searchParams.entries())).toEqual({
+		from_date: '2026-11-01',
+		to_date: '2026-11-30',
+		account_id: '11111111-2222-4333-8444-555555555555'
 	});
 });

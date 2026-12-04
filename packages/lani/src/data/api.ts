@@ -396,6 +396,30 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/transaction/ledger-summary': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Transaction Ledger Summary
+		 * @description Return totals for the ledger's inclusive UTC posting dates and optional account.
+		 *
+		 *     Counts include all ledger transactions, including transfers. Monetary totals
+		 *     include only income, expenses and refunds. Amounts are in cents, with no
+		 *     conversion across currencies.
+		 */
+		get: operations['get_transaction_ledger_summary_transaction_ledger_summary_get'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/transaction/summary': {
 		parameters: {
 			query?: never;
@@ -1475,6 +1499,26 @@ export interface components {
 			/** Subscription Id */
 			subscription_id?: string | null;
 		};
+		/** TransactionLedgerSummaryResponse */
+		TransactionLedgerSummaryResponse: {
+			/** Transaction Count */
+			transaction_count: number;
+			/** Income */
+			income: number | null;
+			/** Refunds */
+			refunds: number | null;
+			/** Net Spending */
+			net_spending: number | null;
+			/** Net Activity */
+			net_activity: number | null;
+			/** Currency */
+			currency: string | null;
+			/**
+			 * Amount Status
+			 * @enum {string}
+			 */
+			amount_status: 'single' | 'empty' | 'mixed' | 'unknown';
+		};
 		/** TransactionResponse */
 		TransactionResponse: {
 			/**
@@ -2255,6 +2299,39 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['TransactionsAllResponse'];
+				};
+			};
+			/** @description Validation Error */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HTTPValidationError'];
+				};
+			};
+		};
+	};
+	get_transaction_ledger_summary_transaction_ledger_summary_get: {
+		parameters: {
+			query: {
+				from_date: string;
+				to_date: string;
+				account_id?: string | null;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Successful Response */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TransactionLedgerSummaryResponse'];
 				};
 			};
 			/** @description Validation Error */

@@ -23,6 +23,9 @@ export type ImportFileResponse = Components['ImportFileResponse'];
 export type ImportFileListItem = Components['ImportFileListItem'];
 export type ImportJobStatus = Components['ImportJobStatus'];
 export type UserResponse = Components['UserResponse'];
+export type TransactionLedgerSummaryResponse = Components['TransactionLedgerSummaryResponse'];
+export type TransactionLedgerSummaryRequest =
+	paths['/transaction/ledger-summary']['get']['parameters']['query'];
 export type TransactionSummaryResponse = Components['TransactionSummaryResponse'];
 export type TransactionSummaryRequest = NonNullable<
 	paths['/transaction/summary']['get']['parameters']['query']

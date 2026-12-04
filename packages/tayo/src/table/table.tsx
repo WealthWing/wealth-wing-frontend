@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { AriaAttributes, ReactNode } from 'react';
 
 import { table } from './table.styles';
 
@@ -30,8 +30,15 @@ type TableCellProps = TableChildren & {
 	align?: 'start' | 'end';
 };
 
-export const TableHeaderRowCell = ({ children, className, width, align }: TableCellProps) => (
+export const TableHeaderRowCell = ({
+	children,
+	className,
+	width,
+	align,
+	'aria-sort': sort
+}: TableCellProps & Pick<AriaAttributes, 'aria-sort'>) => (
 	<th
+		aria-sort={sort}
 		className={className}
 		css={table.headerCell}
 		scope="col"

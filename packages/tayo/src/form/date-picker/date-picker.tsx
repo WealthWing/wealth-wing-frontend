@@ -7,10 +7,7 @@ import { FormControl } from '../form-control';
 import { input } from '../input/input.styles';
 import { datePicker } from './date-picker.styles';
 
-const formatShortWeekDay = (dayName: string) => {
-	console.log(dayName.slice(0, 3));
-	return dayName.slice(0, 3);
-};
+const formatShortWeekDay = (dayName: string) => dayName.slice(0, 3);
 
 type SinglePickerProps = Omit<
 	ReactDatePickerProps,
@@ -45,11 +42,11 @@ export const DatePicker = ({
 	rules,
 	placeholderText,
 	showIcon,
+	dateFormat = 'dd/MM/yyyy',
 	...restProps
 }: DatePickerProps) => {
 	const { control, formState, getFieldState } = useFormContext();
 	const { error } = getFieldState(name, formState);
-	const errorWrapperId = `${name}-errors`;
 
 	return (
 		<FormControl
@@ -57,7 +54,7 @@ export const DatePicker = ({
 			required={required}
 			isDisabled={disabled}
 			error={error?.message}
-			id={errorWrapperId}
+			id={name}
 		>
 			<Controller
 				name={name}
@@ -73,12 +70,12 @@ export const DatePicker = ({
 							selectsRange={false}
 							selectsMultiple={false}
 							showMonthYearDropdown={undefined}
-							ariaDescribedBy={error ? errorWrapperId : undefined}
+							ariaDescribedBy={error ? `${name}-error` : undefined}
 							ariaInvalid={error ? 'true' : undefined}
 							ariaRequired={required ? 'true' : undefined}
 							autoComplete="off"
 							customInput={<input css={input} />}
-							dateFormat="dd/MM/yyyy"
+							dateFormat={dateFormat}
 							disabled={disabled}
 							formatWeekDay={formatShortWeekDay}
 							icon={

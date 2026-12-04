@@ -27,6 +27,7 @@ export type SelectProps<TFormValues extends Record<string, unknown>> = Omit<
 	name: Path<TFormValues>;
 	icon?: IconName;
 	label: string;
+	variant?: 'filled' | 'outline';
 	hideLabel?: boolean;
 	onChange?: ((value: OptionType) => void) | undefined;
 	options: OptionsOrGroups<OptionType, GroupedOptionType>;
@@ -38,6 +39,7 @@ export const Select = <TFormValues extends Record<string, unknown>>({
 	name,
 	icon,
 	label,
+	variant = 'filled',
 	hideLabel = false,
 	required,
 	isDisabled = false,
@@ -63,7 +65,10 @@ export const Select = <TFormValues extends Record<string, unknown>>({
 
 	const errorId = error ? `${name}-error` : undefined;
 
-	const CustomControl = React.useMemo(() => makeSelectControl(icon), [icon]);
+	const CustomControl = React.useMemo(
+		() => makeSelectControl(icon, variant === 'outline' ? 'textSecondary' : undefined),
+		[icon, variant]
+	);
 
 	React.useLayoutEffect(() => {
 		if (selectWrapperRef.current) {
@@ -82,8 +87,8 @@ export const Select = <TFormValues extends Record<string, unknown>>({
 	};
 
 	const sharedSelectStyles = React.useMemo(
-		() => selectStyles(selectMenuWidth < selectInputWidth ? selectInputWidth : selectMenuWidth),
-		[selectInputWidth, selectMenuWidth]
+		() => selectStyles(Math.max(selectInputWidth, selectMenuWidth), variant),
+		[selectInputWidth, selectMenuWidth, variant]
 	);
 
 	const onSelectChange = (formChange: (...event: unknown[]) => void) => (_data: unknown) => {
@@ -103,6 +108,7 @@ export const Select = <TFormValues extends Record<string, unknown>>({
 				id={name}
 				isSelect
 				isDisabled={isDisabled}
+				variant={variant}
 			>
 				<Controller
 					control={control}

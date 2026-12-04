@@ -1,25 +1,36 @@
 import { Button, Heading, ScreenReaderOnly, Text } from '@wealth-wing/tayo';
-import { HeadingContainer } from 'components/heading-container';
 import { TableSkeletonLoader } from 'components/table/table-skeleton-loader';
-import type { AccountResponse, TransactionsAllResponse } from 'data/api-definitions';
+import type { AccountResponse } from 'data/api-definitions';
 import type { MouseEvent } from 'react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useGetAcccountsQuery } from 'redux/account';
-import { useGetAllTransactionsQuery } from 'redux/transactions';
-import { allAccounts, TransactionsFilters } from 'router/transactions/transactions-filters';
+import { useGetCategoriesQuery } from 'redux/category-queries';
+import {
+	useGetAllTransactionsQuery,
+	useGetTransactionLedgerSummaryQuery
+} from 'redux/transactions';
+import { TransactionDateFilter } from 'router/transactions/transaction-date-filter';
+import {
+	allAccounts,
+	allCategories,
+	TransactionAccountFilter,
+	TransactionsFilters
+} from 'router/transactions/transactions-filters';
 import { ledger } from 'router/transactions/transactions-page.styles';
 import type { TransactionCriteria } from 'router/transactions/transactions-query';
 import {
+	readTransactionCriteria,
 	readTransactionsPage,
-	TRANSACTIONS_PAGE_SIZE,
+	transactionIdPattern,
 	transactionsRequest,
-	transactionsSearch
+	transactionsSearch,
+	transactionSummaryRequest
 } from 'router/transactions/transactions-query';
+import { TransactionsSummary } from 'router/transactions/transactions-summary';
 import { TransactionsTable } from 'router/transactions/transactions-table';
 
 const countFormat = new Intl.NumberFormat('en-US');
-const accountIdFormat = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
 
 const buildAccountLabels = (accounts: AccountResponse[]) => {
 	const nameCounts = new Map<string, number>();
@@ -40,62 +51,59 @@ const buildAccountLabels = (accounts: AccountResponse[]) => {
 	);
 };
 
-const describeResults = (data: TransactionsAllResponse, page: number) => {
-	const total = countFormat.format(data.total_count);
-	if (data.total_pages > 1 && data.transactions.length > 0) {
-		const offset = (page - 1) * TRANSACTIONS_PAGE_SIZE;
-		return `${countFormat.format(offset + 1)}–${countFormat.format(
-			offset + data.transactions.length
-		)} of ${total} transactions`;
-	}
-	return `${total} ${data.total_count === 1 ? 'transaction' : 'transactions'}`;
-};
+const isPermissionError = (error: unknown) =>
+	!!error &&
+	typeof error === 'object' &&
+	'status' in error &&
+	(error.status === 401 || error.status === 403);
 
 export const TransactionsPage = () => {
 	const [params, setParams] = useSearchParams();
-	const search = params.get('q')?.trim() ?? '';
-	const rawAccount = params.get('account')?.trim() ?? '';
-	const accountId = accountIdFormat.test(rawAccount) ? rawAccount.toLowerCase() : rawAccount;
+	const criteria = readTransactionCriteria(params);
+	const { search, accountId, categoryId, sort } = criteria;
 	const rawPage = params.get('page');
 	const page = readTransactionsPage(rawPage);
-	const criteria = { search, accountId };
+	const canonicalSearch = transactionsSearch(criteria, page);
 	const resultsRef = useRef<HTMLElement>(null);
 	const accounts = useGetAcccountsQuery();
-	const accountLabels = useMemo(() => buildAccountLabels(accounts.data ?? []), [accounts.data]);
-	const accountOptions = [
-		allAccounts,
-		...Array.from(accountLabels, ([value, label]) => ({ value, label }))
-	];
+	const categories = useGetCategoriesQuery();
+	const accountLabels = buildAccountLabels(accounts.data ?? []);
+	const categoryLabels = new Map(categories.data?.map(({ uuid, title }) => [uuid, title]));
 	const accountLabel = accountLabels.get(accountId);
+	const categoryLabel = categoryLabels.get(categoryId);
 	const accountUnavailable =
 		Boolean(accountId) &&
-		(!accountIdFormat.test(accountId) || (accounts.isSuccess && !accountLabel));
+		(!transactionIdPattern.test(accountId) || (accounts.isSuccess && !accountLabel));
+	const categoryUnavailable =
+		Boolean(categoryId) &&
+		(!transactionIdPattern.test(categoryId) || (categories.isSuccess && !categoryLabel));
 	const transactions = useGetAllTransactionsQuery(transactionsRequest(criteria, page), {
+		skip: accountUnavailable || categoryUnavailable
+	});
+	const summary = useGetTransactionLedgerSummaryQuery(transactionSummaryRequest(criteria), {
 		skip: accountUnavailable
 	});
 	const { currentData, isFetching, isError, error } = transactions;
-	const permissionError =
-		error && 'status' in error && (error.status === 403 || error.status === 401);
+	const permissionError = isPermissionError(error);
 	const outOfRange = Boolean(currentData && page > 1 && page > currentData.total_pages);
-	const hasFilters = Boolean(search || accountId);
+	const canViewRows =
+		!accountUnavailable && !categoryUnavailable && !permissionError && !outOfRange;
+	const refreshing = isFetching && Boolean(currentData);
+	const loading = canViewRows && !currentData && !isError;
+	const hasLedgerFilters = Boolean(search || categoryId);
 	const hasRows = Boolean(currentData?.transactions.length);
-	const showResults = currentData && !permissionError && !outOfRange;
-	const scope = [
-		accountLabel ?? (accountId ? 'Selected account' : 'All accounts'),
-		search && `“${search}”`
-	]
-		.filter(Boolean)
-		.join(' · ');
 
 	useEffect(() => {
 		if (rawPage !== null && rawPage !== String(page)) {
-			setParams(transactionsSearch({ search, accountId }, page), { replace: true });
+			setParams(canonicalSearch, { replace: true });
 		}
-	}, [accountId, page, rawPage, search, setParams]);
+	}, [canonicalSearch, page, rawPage, setParams]);
 
-	const handleApply = (next: TransactionCriteria) => {
-		if (next.search === search && next.accountId === accountId) return;
-		setParams(transactionsSearch(next));
+	const apply = (change: Partial<TransactionCriteria>) => {
+		const next = { ...criteria, ...change };
+		if (transactionsSearch(next) !== transactionsSearch(criteria)) {
+			setParams(transactionsSearch(next));
+		}
 	};
 
 	const handlePageNavigation = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -106,123 +114,232 @@ export const TransactionsPage = () => {
 	};
 
 	return (
-		<>
-			<HeadingContainer>
+		<div css={ledger.page}>
+			<header css={ledger.pageHeader}>
 				<Heading tag="h1" css={ledger.heading}>
 					Transactions
 				</Heading>
-			</HeadingContainer>
-			<div css={ledger.scroll}>
-				<TransactionsFilters
-					criteria={criteria}
-					accounts={accountOptions}
-					accountsLoading={accounts.isFetching}
-					accountsError={accounts.isError}
-					accountsAvailable={Boolean(accounts.data)}
-					accountUnavailable={accountUnavailable}
-					onApply={handleApply}
-					onRetryAccounts={accounts.refetch}
-				/>
-				{!accountUnavailable && (
-					<section
-						aria-labelledby="transactions-results"
-						css={ledger.results}
-						ref={resultsRef}
-						tabIndex={-1}
-					>
-						<Heading tag="h2" id="transactions-results">
-							<ScreenReaderOnly>Transaction results</ScreenReaderOnly>
-						</Heading>
-						<div role="status" css={ledger.status}>
-							<Text tag="p" font="sm" color="textSecondary">
-								{scope}
-							</Text>
-							{showResults && (
-								<Text tag="p" font="md" fontWeight="semibold">
-									{describeResults(currentData, page)}
-									{isFetching && ' · Refreshing…'}
-									{isError && ' · Last loaded results'}
-								</Text>
-							)}
-							{!currentData && !isError && (
-								<Text tag="p" font="md">
-									Loading transactions…
-								</Text>
-							)}
-						</div>
-						{!currentData && !isError && (
-							<div aria-hidden="true" css={ledger.feedback}>
-								<TableSkeletonLoader />
-							</div>
+				<div css={ledger.scope}>
+					<TransactionDateFilter range={criteria} onApply={apply} />
+					<TransactionAccountFilter
+						options={[
+							allAccounts,
+							...Array.from(accountLabels, ([value, label]) => ({ value, label }))
+						]}
+						selected={
+							accountId
+								? {
+										value: accountId,
+										label:
+											accountLabel ??
+											(accountUnavailable
+												? 'Account unavailable'
+												: 'Selected account')
+								  }
+								: allAccounts
+						}
+						isLoading={accounts.isFetching}
+						isDisabled={!accounts.data}
+						onChange={(value) => apply({ accountId: value })}
+					/>
+				</div>
+			</header>
+			{(accountUnavailable || accounts.isError) && (
+				<div css={ledger.feedback}>
+					<Text font="md" tag="p">
+						{accountUnavailable
+							? 'This account is unavailable.'
+							: 'Couldn’t load accounts.'}
+					</Text>
+					{accountUnavailable && (
+						<Button
+							type="button"
+							variant="tertiary"
+							format="outline"
+							onClick={() => apply({ accountId: '' })}
+						>
+							Show all accounts
+						</Button>
+					)}
+					{accounts.isError && (
+						<Button
+							type="button"
+							variant="tertiary"
+							format="outline"
+							disabled={accounts.isFetching}
+							onClick={accounts.refetch}
+						>
+							Retry accounts
+						</Button>
+					)}
+				</div>
+			)}
+			<TransactionsSummary
+				summary={accountUnavailable ? undefined : summary.currentData}
+				isFetching={summary.isFetching}
+				isError={!accountUnavailable && summary.isError}
+				isPermissionError={isPermissionError(summary.error)}
+				isUnavailable={accountUnavailable}
+				onRetry={summary.refetch}
+			/>
+			<section
+				aria-labelledby="transactions-results"
+				css={ledger.results}
+				ref={resultsRef}
+				tabIndex={-1}
+			>
+				<header css={ledger.resultsHeader}>
+					<Heading tag="h2" css={ledger.resultsHeading} id="transactions-results">
+						Transaction history
+					</Heading>
+					<TransactionsFilters
+						search={search}
+						onSearch={(value) => apply({ search: value })}
+						category={{
+							options: [
+								allCategories,
+								...Array.from(categoryLabels, ([value, label]) => ({
+									value,
+									label
+								}))
+							],
+							selected: categoryId
+								? {
+										value: categoryId,
+										label:
+											categoryLabel ??
+											(categoryUnavailable
+												? 'Category unavailable'
+												: 'Selected category')
+								  }
+								: allCategories,
+							isLoading: categories.isFetching,
+							isDisabled: !categories.data,
+							onChange: (value) => apply({ categoryId: value })
+						}}
+					/>
+				</header>
+				{(categoryUnavailable || categories.isError) && (
+					<div css={ledger.feedback}>
+						<Text font="md" tag="p">
+							{categoryUnavailable
+								? 'This category is unavailable.'
+								: 'Couldn’t load categories.'}
+						</Text>
+						{categoryUnavailable && (
+							<Button
+								type="button"
+								variant="tertiary"
+								format="outline"
+								onClick={() => apply({ categoryId: '' })}
+							>
+								Show all categories
+							</Button>
 						)}
-						{permissionError && (
-							<div css={ledger.feedback}>
-								<div role="alert">
-									<Text font="md">
-										Your account needs permission to view transactions.
-									</Text>
-								</div>
-							</div>
+						{categories.isError && (
+							<Button
+								type="button"
+								variant="tertiary"
+								format="outline"
+								disabled={categories.isFetching}
+								onClick={categories.refetch}
+							>
+								Retry categories
+							</Button>
 						)}
-						{isError && !permissionError && (
-							<div css={ledger.feedback}>
-								<div role="alert">
-									<Text font="md">Couldn’t load transactions.</Text>
-								</div>
-								<Button
-									type="button"
-									variant="tertiary"
-									format="outline"
-									css={ledger.target}
-									disabled={isFetching}
-									onClick={transactions.refetch}
-								>
-									Retry transactions
-								</Button>
-							</div>
-						)}
-						{outOfRange && !permissionError && (
-							<div css={ledger.feedback}>
-								<div role="status">
-									<Text font="md">This page is no longer available.</Text>
-								</div>
-								<Link
-									to={{ search: transactionsSearch(criteria) }}
-									css={ledger.link}
-									onClick={handlePageNavigation}
-								>
-									Go to first page
-								</Link>
-							</div>
-						)}
-						{showResults && !hasRows && !isError && (
-							<div css={ledger.feedback}>
-								<div role="status">
-									<Text font="md" fontWeight="semibold">
-										{hasFilters
-											? 'No transactions match your filters'
-											: 'No transactions yet'}
-									</Text>
-								</div>
-								{!hasFilters && (
-									<Link to="/accounts" css={ledger.link}>
-										Go to Accounts
-									</Link>
-								)}
-							</div>
-						)}
-						{showResults && hasRows && (
-							<TransactionsTable
-								result={currentData}
-								accountLabels={accountLabels}
-								criteria={criteria}
-								page={page}
-								onPageNavigate={handlePageNavigation}
-							/>
-						)}
-					</section>
+					</div>
 				)}
-			</div>
-		</>
+				<div role="status">
+					{loading && <ScreenReaderOnly>Loading transactions…</ScreenReaderOnly>}
+					{refreshing && <ScreenReaderOnly>Refreshing transactions…</ScreenReaderOnly>}
+					{canViewRows && hasRows && currentData && (
+						<ScreenReaderOnly>
+							{countFormat.format(currentData.total_count)} matching transactions
+						</ScreenReaderOnly>
+					)}
+				</div>
+				{loading && (
+					<div aria-hidden="true" css={ledger.feedback}>
+						<TableSkeletonLoader />
+					</div>
+				)}
+				{permissionError && (
+					<div css={ledger.feedback} role="alert">
+						<Text font="md">Your account needs permission to view transactions.</Text>
+					</div>
+				)}
+				{isError && !permissionError && (
+					<div css={ledger.feedback}>
+						<div role="alert">
+							<Text font="md">
+								{currentData
+									? 'Couldn’t refresh transactions. Showing last loaded results.'
+									: 'Couldn’t load transactions.'}
+							</Text>
+						</div>
+						<Button
+							type="button"
+							variant="tertiary"
+							format="outline"
+							disabled={isFetching}
+							onClick={transactions.refetch}
+						>
+							Retry transactions
+						</Button>
+					</div>
+				)}
+				{outOfRange && !permissionError && (
+					<div css={ledger.feedback}>
+						<Text font="md">This page is no longer available.</Text>
+						<Link
+							to={{ search: transactionsSearch(criteria) }}
+							css={ledger.link}
+							onClick={handlePageNavigation}
+						>
+							Go to first page
+						</Link>
+					</div>
+				)}
+				{canViewRows && currentData && !hasRows && !isError && (
+					<div css={ledger.feedback}>
+						<div role="status">
+							<Text font="md" fontWeight="semibold">
+								{hasLedgerFilters
+									? 'No transactions match your filters'
+									: 'No transactions in this date range'}
+							</Text>
+						</div>
+						{hasLedgerFilters ? (
+							<Button
+								type="button"
+								variant="tertiary"
+								format="outline"
+								onClick={() => apply({ search: '', categoryId: '' })}
+							>
+								Clear ledger filters
+							</Button>
+						) : (
+							<Link to="/accounts" css={ledger.link}>
+								Go to Accounts
+							</Link>
+						)}
+					</div>
+				)}
+				{canViewRows && currentData && hasRows && (
+					<TransactionsTable
+						key={canonicalSearch}
+						result={currentData}
+						accountLabels={accountLabels}
+						criteria={criteria}
+						page={page}
+						onPageNavigate={handlePageNavigation}
+						onSort={() => {
+							resultsRef.current?.focus({ preventScroll: true });
+							apply({ sort: sort === 'desc' ? 'asc' : 'desc' });
+						}}
+					/>
+				)}
+			</section>
+		</div>
 	);
 };
