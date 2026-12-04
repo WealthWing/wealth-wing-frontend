@@ -61,6 +61,7 @@ export const TransactionsPage = () => {
 	const rawPage = params.get('page');
 	const page = readTransactionsPage(rawPage);
 	const canonicalSearch = transactionsSearch(criteria, page);
+	const pageRef = useRef<HTMLDivElement>(null);
 	const resultsRef = useRef<HTMLElement>(null);
 	const accounts = useGetAcccountsQuery();
 	const categories = useGetCategoriesQuery();
@@ -110,12 +111,12 @@ export const TransactionsPage = () => {
 	const handlePageNavigation = (event: MouseEvent<HTMLAnchorElement>) => {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return;
-		resultsRef.current?.scrollIntoView({ block: 'start' });
+		pageRef.current?.scrollTo({ top: 0 });
 		resultsRef.current?.focus({ preventScroll: true });
 	};
 
 	return (
-		<div css={ledger.page}>
+		<div css={ledger.page} ref={pageRef}>
 			<header css={ledger.pageHeader}>
 				<Heading tag="h1" css={ledger.heading}>
 					Transactions
